@@ -1,0 +1,41 @@
+const Pengguna = require('../models/Pengguna.js');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+
+const loginPengguna = async (req, res) => {
+    try {
+        const { username, password } = req.body; 
+
+        if (!username || !password){
+            return res.status(400).json({ message: 'Semua kolom diisi terlebih dahulu' });
+        }
+        const pengguna = await Pengguna.findOne({ username });
+        if (!pengguna){
+            return res.status(400).json({ message: 'Pengguna tidak ditemukan' });
+        }
+
+        const passMatch = await bcrypt.compare(password, pengguna.password);
+        if (!passMatch){
+            return res.status(400).json({ message: 'Password salah' });
+        }
+
+        const jwttoken = jwt.sign(
+            {id: pengguna._id, password: pengguna.password },
+            process.env.JWT_SECRET,
+            { expiresIn: '1d' }
+        )
+        
+        res.status(200).json({
+            token: jwttoken,
+            user: {
+                id: pengguna._id,
+                username: pengguna.username,
+                level: pengguna.level
+            } 
+        });
+    } catch (err){
+
+    }
+}
+
+module.exports = { loginPengguna }
