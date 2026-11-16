@@ -76,14 +76,15 @@ const updateBarang = async (req, res) => {
         updateForm.harga = harga;
         updateForm.stok = stok;
         updateForm.jenisbarang = jenisbarang;
-        updateForm.gambarbarang = namaFile;
+         
+        if (namaFile !== null) updateForm.gambarbarang = namaFile;
 
         const editBarang = await Barang.findByIdAndUpdate(id, { $set: updateForm }, { new: true });
         if (!editBarang) {
-             return res.status(404).json({ message: 'Maaf, pesanan anda belum ditemukan' });
+             return res.status(404).json({ message: 'Maaf, barang anda belum ditemukan' });
         }
         
-                res.status(200).json({ message: 'Pesanan sudah diubah statusnya' });
+        res.status(200).json({ message: 'Barang anda sudah diedit' });
 
     }
     catch (err) {

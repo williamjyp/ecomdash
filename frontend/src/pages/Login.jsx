@@ -3,17 +3,30 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { gsap } from 'gsap';
 import { api, homeFor } from '../lib/api';
-import { inputCls, btnPrimary } from '../components/ui';
+import { inputCls, btnPrimary, btnGhost, Modal, toast } from '../components/ui';
+
+const EMPTY_FORM = { username: '', email: '', password: '', konfirmasi: '' };
 
 function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [errorRegister, setErrorRegister] = useState('');
   const [loading, setLoading] = useState(false);
   const nav = useNavigate();
   const panelRef = useRef(null);
+  const [bukaModal, setBukaModal] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [loadingRegister, setLoadingRegister] = useState(false);
 
-  // Latar kiri: bola cahaya melayang + judul masuk berurutan.
+  const tidakCocok = form.password !== form.konfirmasi;
+
+  const bukaRegister = () => {
+    setForm(EMPTY_FORM);
+    setErrorRegister('');
+    setBukaModal(true);
+  };
+
   useEffect(() => {
     const ctx = gsap.context(() => {
       gsap.from('.hero-line', { y: 40, opacity: 0, duration: 0.9, stagger: 0.12, ease: 'power4.out' });
@@ -28,6 +41,26 @@ function Login() {
     return () => ctx.revert();
   }, []);
 
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const handleSubmit = async (e) =>
+  {
+    e.preventDefault;
+    setLoadingRegister(true);
+    try {
+      if (form.password !== form.konfirmasi) return setError('Konfirmasi password tidak sama');
+      const { konfirmasi, ...data } = form;
+      const resp = await api.post('/login/register', data);
+      toast(resp.data.message);
+      setLoadingRegister(true);
+    }
+    catch (err) {
+      setErrorRegister(err.response?.data?.message || 'Tidak dapat terhubung ke server');
+    } 
+    finally {
+      setLoadingRegister(false);
+    }
+  }
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
@@ -96,9 +129,31 @@ function Login() {
             <motion.button type="submit" disabled={loading} whileTap={{ scale: 0.98 }} className={`${btnPrimary} w-full`}>
               {loading ? 'Memproses…' : 'Log In'}
             </motion.button>
+        
           </form>
+          <br></br>
+          <motion.button whileTap={{ scale: 0.98}} className={`${btnGhost} w-full`} onClick={() => bukaRegister()}>
+            Register
+          </motion.button>
         </motion.div>
       </div>
+
+      <Modal open={bukaModal} onClose={() => setBukaModal(false)} title="Register">
+        <form onSubmit={handleSubmit} className="space-y-3">
+              <label>Username</label>
+              <input className={inputCls} value={form.username} onChange={set('username')} required />
+              <label>Email</label>
+              <input className={inputCls} value={form.email} onChange={set('email')} required />
+              <label>Password</label>
+              <input  type="password" className={inputCls} value={form.password} onChange={set('password')} required />
+              <label>Password Confirm</label>
+              <input  type="password" className={inputCls} value={form.konfirmasi} onChange={set('konfirmasi')} required />
+               {tidakCocok && <p className="mt-1 text-xs text-rose-600">Password belum sama.</p>}
+              <button type="submit" disabled={loading || tidakCocok} className={`${btnPrimary} w-full`}>
+              {loadingRegister ? 'Memproses…' : 'Daftar'}
+              </button>
+        </form>
+      </Modal>
     </div>
   );
 }

@@ -25,6 +25,12 @@ function ListBarang() {
   };
   useEffect(() => { fetchBarang(); }, []);
 
+  const bukaModalBaru = () =>
+  {
+    setForm(EMPTY_FORM);
+    setGambar(null);
+    setBukaModal(true);
+  }
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const handleSubmit = async (e) => {
@@ -50,9 +56,16 @@ function ListBarang() {
 
   const handleKlik = async (selectedRec) => {
     setSelectedItem(selectedRec);
+    setForm({
+      namabarang: selectedRec.namabarang ?? '',
+      jenisbarang: selectedRec.jenisbarang ?? '',
+      stok: selectedRec.stok ?? '',
+      harga: selectedRec.harga ?? '',
+    });
+    setGambar(null);
     setBukaModalEdit(true);
   }
-
+ 
   const handleEdit = async (e) => {
     e.preventDefault();
     const formData = new FormData();
@@ -61,7 +74,7 @@ function ListBarang() {
     const id = selectedItem?.id || selectedItem?._id;
     setSaving(true);
     try {
-      const resp = await api.put(`/barang/${id}/updagte`, { formData });
+      const resp = await api.put(`/barang/${id}/update`, formData);
       toast(resp.data.message);
       setBukaModalEdit(false);
       setForm(EMPTY_FORM);
@@ -78,7 +91,7 @@ function ListBarang() {
     <MainLayout
       title="Barang"
       subtitle={`${daftarBarang.length} barang terdaftar`}
-      actions={<button className={btnPrimary} onClick={() => setBukaModal(true)}>+ Tambah Barang</button>}
+      actions={<button className={btnPrimary} onClick={() => bukaModalBaru()}>+ Tambah Barang</button>}
     >
       <div data-animate>
         {daftarBarang.length === 0 ? (
@@ -106,11 +119,11 @@ function ListBarang() {
 
       <Modal open={bukaModalEdit} onClose={() => setBukaModalEdit(false)} title="Edit Barang">
         <form onSubmit={handleEdit} className="space-y-3">
-          <Field label="Nama Barang"><input className={inputCls} value={selectedItem?.namabarang} onChange={set('namabarang')} required /></Field>
-          <Field label="Jenis Barang"><input className={inputCls} value={selectedItem?.jenisbarang} onChange={set('jenisbarang')} required /></Field>
+          <Field label="Nama Barang"><input className={inputCls} value={form.namabarang} onChange={set('namabarang')} required /></Field>
+          <Field label="Jenis Barang"><input className={inputCls} value={form.jenisbarang} onChange={set('jenisbarang')} required /></Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Stok Awal"><input type="number" min="0" className={inputCls} value={selectedItem?.stok} onChange={set('stok')} required /></Field>
-            <Field label="Harga (Rp)"><input type="number" min="0" className={inputCls} value={selectedItem?.harga} onChange={set('harga')} required /></Field>
+            <Field label="Stok Awal"><input type="number" min="0" className={inputCls} value={form.stok} onChange={set('stok')} required /></Field>
+            <Field label="Harga (Rp)"><input type="number" min="0" className={inputCls} value={form.harga} onChange={set('harga')} required /></Field>
           </div>
           <Field label="Gambar">
             <input type="file" accept="image/*" onChange={(e) => setGambar(e.target.files[0])}
@@ -120,7 +133,7 @@ function ListBarang() {
               <Thumb src={imgUrl(selectedItem?.gambarbarang)} alt={selectedItem?.namabarang} />
           </Field>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" className={btnGhost} onClick={() => setBukaModal(false)}>Batal</button>
+            <button type="button" className={btnGhost} onClick={() => setBukaModalEdit(false)}>Batal</button>
             <button type="submit" className={btnPrimary} disabled={saving}>{saving ? 'Menyimpan…' : 'Edit Barang'}</button>
           </div>
         </form>

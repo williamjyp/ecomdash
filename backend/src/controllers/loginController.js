@@ -35,4 +35,22 @@ const loginPengguna = async (req, res) => {
     }
 };
 
-module.exports = { loginPengguna };
+const registerPengguna = async (req, res) => {
+    try {
+        const { username, email, password } = req.body;
+        const gen = await bcrypt.genSalt(10);
+        
+        const hash = await bcrypt.hash(password, gen);
+        const newUser = new Pengguna({
+            username,
+            email,
+            password: hash,
+            level: 0
+        });
+        await newUser.save();
+        res.status(201).json({ message: 'Akun berhasil dibuat, silakan login' });
+    } catch (err) {
+        res.status(500).json({ message: 'Terjadi kesalahan pada server' });
+    }
+}
+module.exports = { loginPengguna, registerPengguna };

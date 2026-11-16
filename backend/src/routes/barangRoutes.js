@@ -6,5 +6,5 @@ const { authenticate, requireAdmin } = require('../middleware/auth');
 router.get('/barang', authenticate, getBarang);
 router.post('/barang', authenticate, requireAdmin, upload.single('gambar'), addBarang);
 
-router.put('/pesanan/:id/updaete', authenticate, requireAdmin, upload.single('gambar'), updateBarang);
+router.put('/barang/:id/update', authenticate, requireAdmin, upload.single('gambar'), updateBarang);
 module.exports = router;
