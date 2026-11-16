@@ -10,13 +10,22 @@ const pesananRoutes = require('./routes/pesananRoutes');
 const app = express();
 const PORT = process.env.PORT || 8080;
 
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim());
+
+app.use(cors({ origin: allowedOrigins }));
+
+
 connectdb().then(() => {
     createadmin();
 	createuser();
 });
 
-app.use(cors());
+//app.use(cors());
 app.use(express.json());
+
+fs.mkdirSync('public/uploads', { recursive: true });
 
 app.use('/uploads', express.static('public/uploads'));
 app.use('/api', loginRoutes);
