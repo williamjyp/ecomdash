@@ -1,111 +1,70 @@
-import { useState, useEffect } from 'react'
-import './Pages.css';
+import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import MainLayout from '../layouts/MainLayout';
-import axios from 'axios';
+import { api, rupiah, tanggal } from '../lib/api';
+import { Card, Empty, StatusBadge, STATUS_OPTIONS, toast, inputCls, listVariants, itemVariants } from '../components/ui';
 
-function ListPesanan(){
-    const [daftarPesanan, setDaftarPesanan] = useState([]);
+function ListPesanan() {
+  const [daftarPesanan, setDaftarPesanan] = useState([]);
 
-    const handleStatusChange = async (pesananId, statusBaru) => {
-        const token = localStorage.getItem('token');
+  useEffect(() => {
+    api.get('/pesanan')
+      .then((r) => setDaftarPesanan(r.data.data || []))
+      .catch(() => toast('Gagal memuat pesanan', 'err'));
+  }, []);
 
-        const resp = await axios.put(`http://localhost:8080/api/pesanan/${pesananId}/status`, {
-            status: statusBaru
-        }, {
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
-        });
-
-        alert(resp.data.message)        
-        setDaftarPesanan((prevPesanan) => 
-            prevPesanan.map((pesanan) => 
-                pesanan._id === pesananId ? { ...pesanan, status: statusBaru } : pesanan
-            )
-        );
+  const handleStatusChange = async (id, status) => {
+    try {
+      const resp = await api.put(`/pesanan/${id}/status`, { status });
+      toast(resp.data.message);
+      setDaftarPesanan((prev) => prev.map((p) => (p._id === id ? { ...p, status } : p)));
+    } catch {
+      toast('Gagal mengubah status', 'err');
     }
-    useEffect(()=>{
-        const fetchPesanan = async() => {
-            try {
-                const resp = await axios.get('http://localhost:8080/api/pesanan');
-                setDaftarPesanan(resp.data.data);   
-            }
-            catch(err) {
-            }
-        };
+  };
 
-        fetchPesanan();
-    },[]);
-
-    return(
-        <div className="bg-slate-200 min-h-screen flex items-start p-5">
-                <MainLayout></MainLayout>
-                <div className="bg-gray-300 rounded-md ml-70 flex flex-col p-3 shadow-md w-full">
-                    <h1 className="text-gray-900">Home</h1>
-                    <div className="border-0 shadow-sm rounded">
-                        <div className=" border-0 shadow-md p-2 flex flex-row justify-between">
-                            <div>
-                            <h1>List Pesanan</h1>
-                            </div>
-                        </div>
-                        <div className='w-full'>
-                          <ul>
-                            {daftarPesanan.length > 0 ? (daftarPesanan.map((pesanan) =>
-                             (<li key={pesanan._id} className="max-h-auto w-5xl bg-blue-50 rounded-lg shadow-mg p-5 m-2 flex flex-row justify-between">
-                                <div className="flex flex-col">
-                                <h3 className="text-gray-600">{pesanan.pengguna.username}</h3>
-                                <span>{pesanan.pengguna.email}</span>
-                                
-                                <select 
-                                    value={pesanan.status} 
-                                    onChange={(e) => handleStatusChange(pesanan._id, e.target.value)}
-                                    className="p-1 border rounded bg-white text-black font-semibold text-sm cursor-pointer shadow-sm"
-                                >
-                                    <option value="Pending">Pending</option>
-                                    <option value="Diproses">Diproses</option>
-                                    <option value="Dikirim">Dikirim</option>
-                                    <option value="Sampai">Selesai</option>
-                                    <option value="Dibatalkan">Dibatalkan</option>
-                                </select>
-                                </div>
-                                <div className="flex flex-col">
-                                <span>Dipesan tanggal {pesanan.createdAt}</span>
-                                <div className="w-200 mx-auto bg-gray-400 rounded-xl ml-2">
-                                    <ul>
-                                        {pesanan.barangpesanan.map((item, index) => (
-                                            <li key="kosongan" className="flex flex-row justify-between p-2 rounded-xl shadow-lg">
-                                               <div className="flex flex-col">
-                                                <h3 className="text-gray-600">{item.namabarang}</h3>
-                                                <span>Stok: {item.jumlah} * { item.harga } = { item.jumlah * item.harga}</span>
-                                               </div>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                                </div>
-                              </li>)))
-                            : (
-                              <li key="kosong" className="h-20 w-5xl bg-blue-50 rounded-lg shadow-mg p-5 m-2">
-                                <h3 className="text-gray-600">Belum ada pesanan yang masuk</h3>
-                                    <div className="w-40 mx-auto">
-                                        <ul>
-                                            <li key="kosongan">
-                                                <p>Barang belum ada</p>
-                                            </li>
-                                        </ul>
-                                    </div>
-                              </li>)
-                            }
-                          </ul>   
-                        </div>
+  return (
+    <MainLayout title="Pesanan" subtitle={`${daftarPesanan.length} pesanan masuk`}>
+      <div data-animate>
+        {daftarPesanan.length === 0 ? (
+          <Empty title="Belum ada pesanan yang masuk" />
+        ) : (
+          <motion.ul variants={listVariants} initial="hidden" animate="show" className="space-y-4">
+            {daftarPesanan.map((p) => (
+              <motion.li key={p._id} variants={itemVariants}>
+                <Card className="p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">{p.pengguna?.username}</p>
+                      <p className="text-sm text-slate-500">{p.pengguna?.email}</p>
+                      <p className="mt-1 text-xs text-slate-400">{tanggal(p.createdAt)}{p.alamat && ` · ${p.alamat}`}</p>
                     </div>
-        
-                </div>
-            </div>
-    )
+                    <div className="flex items-center gap-3">
+                      <StatusBadge status={p.status} />
+                      <select value={p.status} onChange={(e) => handleStatusChange(p._id, e.target.value)}
+                        className={`${inputCls} !w-auto cursor-pointer !py-1.5 font-medium`}>
+                        {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      </select>
+                    </div>
+                  </div>
+
+                  <ul className="mt-4 divide-y divide-slate-100 rounded-xl bg-slate-50 px-4">
+                    {p.barangpesanan.map((item, i) => (
+                      <li key={item._id || i} className="flex items-center justify-between py-2.5 text-sm">
+                        <span className="font-medium text-slate-700">{item.namabarang}</span>
+                        <span className="text-slate-500">{item.jumlah} × {rupiah(item.harga)} = <b className="text-slate-800">{rupiah(item.jumlah * item.harga)}</b></span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-3 text-right text-sm text-slate-500">Total <b className="ml-1 text-base text-slate-900">{rupiah(p.hargatotal)}</b></p>
+                </Card>
+              </motion.li>
+            ))}
+          </motion.ul>
+        )}
+      </div>
+    </MainLayout>
+  );
 }
 
-
-
 export default ListPesanan;
-

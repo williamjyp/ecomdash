@@ -4,38 +4,35 @@ const jwt = require('jsonwebtoken');
 
 const loginPengguna = async (req, res) => {
     try {
-        const { username, password } = req.body; 
+        const { username, password } = req.body;
 
-        if (!username || !password){
+        if (!username || !password) {
             return res.status(400).json({ message: 'Semua kolom diisi terlebih dahulu' });
         }
         const pengguna = await Pengguna.findOne({ username });
-        if (!pengguna){
+        if (!pengguna) {
             return res.status(400).json({ message: 'Pengguna tidak ditemukan' });
         }
 
         const passMatch = await bcrypt.compare(password, pengguna.password);
-        if (!passMatch){
+        if (!passMatch) {
             return res.status(400).json({ message: 'Password salah' });
         }
 
-        const jwttoken = jwt.sign(
-            {id: pengguna._id, password: pengguna.password },
-            process.env.JWT_SECRET,
-            { expiresIn: '1d' }
-        )
-        
+        // Token hanya berisi id. Jangan masukkan password/hash ke dalam token.
+        const jwttoken = jwt.sign({ id: pengguna._id }, process.env.JWT_SECRET, { expiresIn: '1d' });
+
         res.status(200).json({
             token: jwttoken,
             user: {
                 id: pengguna._id,
                 username: pengguna.username,
                 level: pengguna.level
-            } 
+            }
         });
-    } catch (err){
-
+    } catch (err) {
+        res.status(500).json({ message: 'Terjadi kesalahan pada server' });
     }
-}
+};
 
-module.exports = { loginPengguna }
+module.exports = { loginPengguna };

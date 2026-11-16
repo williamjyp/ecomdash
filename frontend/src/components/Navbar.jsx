@@ -1,90 +1,88 @@
-import { useState,useEffect } from 'react'
-import './Components.css'
-import userImg from '../assets/default.png'
-import { useNavigate } from 'react-router-dom';
-function Navbar(){
-    const [dibuka, setDibuka] = useState('');
-    const [dataUser, setDataUser] = useState(null);
-    const nav = useNavigate();
-    useEffect(()=>{
-    const storedUser = localStorage.getItem('user');
-    if (storedUser){
-      setDataUser(JSON.parse(storedUser));
-    }
-    },[]);
+import { NavLink, useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
+import { getUser, logout } from '../lib/api';
 
-    const handleLogout = () => {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      alert("Anda sudah log out.");
-      nav('/');
-    }
-     return (<aside className="fixed top-0 bg-slate-900 h-screen w-64 flex flex-col">
-      <div className="flex flex-col overflow-y-auto">
-        <div className="flex items-center justify-between h-14 px-9 bg-slate-950 border-b border-slate-800 text-blue-300">
-          
-          <h3 className="italic">ecom</h3>
-          <button onClick={() => setDibuka(!dibuka)}>
-            <img className="h-10 rounded-full hover:ring-4 hover:bg-blue-600 transition" src={userImg}></img>
+const ICONS = {
+  home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  box: 'M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8',
+  list: 'M9 4h6v3H9zM7 5.5H5V21h14V5.5h-2M9 12h6M9 16h6',
+  cart: 'M3 4h2l2.4 11h10.2L20 7H6M9 20h.01M17 20h.01',
+  clock: 'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+};
+
+const MENU = {
+  1: [
+    { to: '/home', label: 'Dashboard', icon: 'home' },
+    { to: '/listbarang', label: 'Barang', icon: 'box' },
+    { to: '/listpesanan', label: 'Pesanan', icon: 'list' },
+  ],
+  0: [
+    { to: '/keranjangbelanja', label: 'Belanja', icon: 'cart' },
+    { to: '/riwayatpesanan', label: 'Riwayat Pesanan', icon: 'clock' },
+  ],
+};
+
+const Icon = ({ name }) => (
+  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d={ICONS[name]} />
+  </svg>
+);
+
+function Navbar({ onNavigate }) {
+  const nav = useNavigate();
+  const user = getUser();
+  const items = MENU[user?.level] || [];
+
+  const handleLogout = () => {
+    logout();
+    nav('/', { replace: true });
+  };
+
+  return (
+    <div className="flex h-full flex-col bg-slate-950 text-slate-300">
+      <div className="flex h-16 items-center gap-2.5 border-b border-white/5 px-6">
+        <div className="grid h-8 w-8 place-items-center rounded-lg bg-indigo-500 font-extrabold text-white">e</div>
+        <span className="text-lg font-bold tracking-tight text-white">ecom</span>
+      </div>
+
+      <nav className="flex-1 space-y-1 p-3">
+        {items.map((item) => (
+          <NavLink key={item.to} to={item.to} onClick={onNavigate}
+            className={({ isActive }) =>
+              `relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${isActive ? 'text-white' : 'hover:text-white'}`}>
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-xl bg-indigo-600"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
+                )}
+                <span className="relative z-10"><Icon name={item.icon} /></span>
+                <span className="relative z-10">{item.label}</span>
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="border-t border-white/5 p-3">
+        <div className="flex items-center gap-3 rounded-xl p-2">
+          <div className="grid h-9 w-9 place-items-center rounded-full bg-indigo-500/20 font-bold uppercase text-indigo-300">
+            {user?.username?.[0] || '?'}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-white">{user?.username}</p>
+            <p className="text-xs text-slate-500">{user?.level === 1 ? 'Admin' : 'Pembeli'}</p>
+          </div>
+          <button onClick={handleLogout} title="Log out" aria-label="Log out"
+            className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9" />
+            </svg>
           </button>
-          {dibuka && (<div  className="z-10 mt-10 absolute right-0 bg-white border border-default-medium rounded-md shadow-lg w-44" type="button">
-            <ul className="p-2 text-sm text-body font-medium">
-              <li>
-                Halo, {dataUser.username}
-              </li>
-              <li>
-                <button onClick={handleLogout} className="inline-flex items-center text-gray-600 w-full hover:bg-neutral-gray-200 hover:text-heading rounded">Log Out</button>
-              </li>
-            </ul>
-          </div>)
-          }
         </div>
       </div>
-      <nav className="sticky text-gray-200 m-2">
-          {dataUser?.level === 1 && (<ul>
-            <li>
-              <button 
-                        onClick={() => nav('/home')}
-                        className="hover:text-blue-500 font-medium cursor-pointer">
-              Home
-              </button>
-            </li>
-            <li className="border-b border-t">
-              <button 
-                        onClick={() => nav('/listbarang')}
-                        className="hover:text-blue-500 font-medium cursor-pointer">
-              Barang
-              </button>
-            </li>
-            <li className="border-b">
-              <button 
-                        onClick={() => nav('/listpesanan')}
-                        className="hover:text-blue-500 font-medium cursor-pointer">
-              Pesanan
-              </button>
-            </li>
-          </ul>)}
-          {dataUser?.level === 0 && (
-            <ul>
-            <li className="border-b border-t">
-              <button 
-                        onClick={() => nav('/keranjangbelanja')}
-                        className="hover:text-blue-500 font-medium cursor-pointer">
-              Keranjang Belanja
-              </button>
-            </li>
-            <li className="border-b">
-              <button 
-                        onClick={() => nav('/riwayatpesanan')}
-                        className="hover:text-blue-500 font-medium cursor-pointer">
-              Riwayat Pesanan
-              </button>
-            </li>
-          </ul>
-          )}
-      </nav>
-    </aside>);
+    </div>
+  );
 }
-
 
 export default Navbar;

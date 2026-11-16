@@ -24,6 +24,7 @@ const getBarang = async (req, res) => {
         })
     }
     catch (err) {
+        res.status(500).json({ message: 'Terjadi kesalahan pada server' });
     }
 }
 
@@ -61,4 +62,33 @@ const addBarang = async (req,res) => {
     }
 }
 
-module.exports = { getBarang, upload, addBarang }
+const updateBarang = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { namabarang, harga, stok, jenisbarang } = req.body;
+        const namaFile = req.file ? req.file.filename : null;
+        if (!namabarang || !harga || !stok || !jenisbarang){
+            return res.status(400).json({ message: 'Semua kolom diisi terlebih dahulu!' });
+        }
+
+        const updateForm = {};
+        updateForm.namabarang = namabarang;
+        updateForm.harga = harga;
+        updateForm.stok = stok;
+        updateForm.jenisbarang = jenisbarang;
+        updateForm.gambarbarang = namaFile;
+
+        const editBarang = await Barang.findByIdAndUpdate(id, { $set: updateForm }, { new: true });
+        if (!editBarang) {
+             return res.status(404).json({ message: 'Maaf, pesanan anda belum ditemukan' });
+        }
+        
+                res.status(200).json({ message: 'Pesanan sudah diubah statusnya' });
+
+    }
+    catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+}
+
+module.exports = { getBarang, upload, addBarang, updateBarang }

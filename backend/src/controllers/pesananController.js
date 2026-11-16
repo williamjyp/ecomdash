@@ -1,87 +1,94 @@
 const Pesanan = require('../models/Pesanan.js');
 const Barang = require('../models/Barang');
 
+const serverError = (res, err) =>
+    res.status(500).json({ message: 'Terjadi kesalahan pada server', error: err.message });
 
 const addPesanan = async (req, res) => {
     try {
-        const { pengguna,barangpesanan, hargatotal, alamat } = req.body;
-        const userid = pengguna;
-        if (!barangpesanan || !barangpesanan.length === 0){
+        const { barangpesanan, alamat } = req.body;
+
+        if (!Array.isArray(barangpesanan) || barangpesanan.length === 0) {
             return res.status(400).json({ message: 'Isi Keranjang Terlebih Dahulu' });
         }
-
-        const orderBaru = new Pesanan({
-            pengguna: userid,
-            barangpesanan,
-            hargatotal,
-            alamat,
-            status: 'Pending'
-        });
-        await orderBaru.save();
-        res.status(201).json({
-            message: 'Pesanan sudah di simpan'
-        });
-
-        for (const item of barangpesanan){
-            await Barang.findByIdAndUpdate(item.barang, { $inc: { stok: -item.jumlah } },{ new: true })
+        if (!alamat || !alamat.trim()) {
+            return res.status(400).json({ message: 'Alamat pengiriman wajib diisi' });
         }
 
+        // Nama, harga, dan stok diambil dari database, bukan dari kiriman client.
+        const items = [];
+        let hargatotal = 0;
+        for (const dipesan of barangpesanan) {
+            const jumlah = Number(dipesan.jumlah);
+            const barang = await Barang.findById(dipesan.barang);
+            if (!barang) {
+                return res.status(400).json({ message: 'Ada barang yang tidak ditemukan' });
+            }
+            if (!Number.isInteger(jumlah) || jumlah < 1 || jumlah > barang.stok) {
+                return res.status(400).json({ message: `Stok ${barang.namabarang} tidak mencukupi` });
+            }
+            items.push({ barang: barang._id, namabarang: barang.namabarang, harga: barang.harga, jumlah });
+            hargatotal += barang.harga * jumlah;
+        }
+
+        await new Pesanan({
+            pengguna: req.user.id,
+            barangpesanan: items,
+            hargatotal,
+            alamat: alamat.trim(),
+            status: 'Pending'
+        }).save();
+
+        for (const item of items) {
+            await Barang.findByIdAndUpdate(item.barang, { $inc: { stok: -item.jumlah } });
+        }
+
+        res.status(201).json({ message: 'Pesanan sudah di simpan' });
     } catch (err) {
-        res.status(500).json({ 
-            message: 'Terjadi kesalahan pada server', 
-            error: err.message 
-        });
+        serverError(res, err);
     }
-}
+};
+
+// Admin: semua pesanan
 const getPesanan = async (req, res) => {
     try {
-        const pesananAll = await Pesanan.find().populate('pengguna','username email').populate('barangpesanan','namabarang harga gambarbarang').sort({ createdAt: -1});   
-        res.status(200).json({
-            data: pesananAll
-        });
+        const data = await Pesanan.find()
+            .populate('pengguna', 'username email')
+            .sort({ createdAt: -1 });
+        res.status(200).json({ data });
+    } catch (err) {
+        serverError(res, err);
     }
-    catch (err) {
-    }
-}
+};
 
+// Pembeli: hanya pesanan miliknya
 const getPesananUser = async (req, res) => {
     try {
-        const pesananUserAll = await Pesanan.find({ user: req.user.id }).populate('barangpesanan','namabarang harga gambarbarang').sort({ createdAt: -1});  
-        res.status(200).json({
-            data: pesananUserAll
-        });
-
+        const data = await Pesanan.find({ pengguna: req.user.id }).sort({ createdAt: -1 });
+        res.status(200).json({ data });
+    } catch (err) {
+        serverError(res, err);
     }
-    catch (err){
-    }
-}
-
+};
 
 const updatePesanan = async (req, res) => {
     try {
-        const { id } =  req.params;
+        const { id } = req.params;
         const { status } = req.body;
 
-        const updatePesanan = await Pesanan.findByIdAndUpdate(
-            id, 
-            { status },
-            { new: true }
-        )
-
-        if (!updatePesanan){
-             return res.status(400).json({ message: 'Maaf, pesanan anda belum ditemukan' });   
+        if (!Pesanan.schema.path('status').enumValues.includes(status)) {
+            return res.status(400).json({ message: 'Status tidak valid' });
         }
 
-        res.status(200).json({ message: 'Pesanan sudah diubah statusnya'});
-    }
-    catch (err){
-        
-    }
-}
+        const pesanan = await Pesanan.findByIdAndUpdate(id, { status }, { new: true });
+        if (!pesanan) {
+            return res.status(404).json({ message: 'Maaf, pesanan anda belum ditemukan' });
+        }
 
-module.exports = {
-    addPesanan,
-    getPesanan,
-    getPesananUser,
-    updatePesanan
+        res.status(200).json({ message: 'Pesanan sudah diubah statusnya' });
+    } catch (err) {
+        serverError(res, err);
+    }
 };
+
+module.exports = { addPesanan, getPesanan, getPesananUser, updatePesanan };

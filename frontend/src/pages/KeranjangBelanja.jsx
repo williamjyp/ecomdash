@@ -1,170 +1,144 @@
-import { useState, useEffect } from 'react'
-import './Pages.css';
+import { useEffect, useMemo, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import MainLayout from '../layouts/MainLayout';
-import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import { api, imgUrl, rupiah } from '../lib/api';
+import { Card, Empty, Thumb, toast, inputCls, btnPrimary, listVariants, itemVariants } from '../components/ui';
 
+function KeranjangBelanja() {
+  const [daftarBarang, setDaftarBarang] = useState([]);
+  const [keranjang, setKeranjang] = useState([]);
+  const [alamat, setAlamat] = useState('');
+  const [loading, setLoading] = useState(false);
 
-function KeranjangBelanja(){
-    const [daftarBarang, setDaftarBarang] = useState([]);
-    const [bukaModal, setBukaModal] = useState(false);
-    const [daftarBelanja, setDaftarBelanja] =  useState([]);
-    const [alamat, setAlamat] = useState('');
-    const [hargaTotal, setHargaTotal] = useState('');
-    const [dataUser, setDataUser] = useState(null);
-    const nav = useNavigate();
-    const handleCheckout = async () => {
-        if (daftarBelanja.length === 0) {
-            alert("Keranjang belanja masih kosong");
-            return;
-        }
-
-        if (!alamat.trim()) {
-            alert("Harap isi alamat pengiriman terlebih dahulu");
-            return;
-        }
-
-        try {
-            const token = localStorage.getItem('token');
-            const hitungTotalHarga = daftarBelanja.reduce((total, item) => {
-                return total + (item.harga * item.jumlah);
-            }, 0);
-            const storedUser = localStorage.getItem('user');
-            if (storedUser){
-                setDataUser(JSON.parse(storedUser));
-            }
-          
-             const dataPesanan = {
-                 pengguna: dataUser.id,
-                 barangpesanan: daftarBelanja.map((item) => ({
-                    barang: item.id,
-                    namabarang: item.namabarang,
-                    harga: item.harga,       
-                    jumlah: item.jumlah
-                })),
-                hargatotal: hargaTotal || hitungTotalHarga,
-                alamat: alamat
-            };
-            const resp = await axios.post('http://localhost:8080/api/pesanan', dataPesanan, {
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
-            });
-            alert(resp.data.message);
-            setDaftarBelanja([]);
-            setAlamat('');
-            setHargaTotal('');
-            setBukaModal(false);
-            nav('/keranjangbelanja');
-        } catch (err){
-
-        }
-
+  const fetchBarang = async () => {
+    try {
+      const resp = await api.get('/barang');
+      setDaftarBarang(resp.data.data || []);
+    } catch {
+      toast('Gagal memuat barang', 'err');
     }
-    const handleItemClick = (itemClick) => {
-        setDaftarBelanja((prevDaftar)=>{
-            const barangAda = prevDaftar.find((item) => item.id === itemClick.id)
-            
-            if (barangAda){
-                if (barangAda.jumlah >= itemClick.stok) {
-                    alert("Stok ini sudah habis!");
-                    return prevDaftar;
-                }
-                return prevDaftar.map((item) => item.id === itemClick.id ? {...item, jumlah: item.jumlah+1} : item)   
-            }
-            else {
-                if (itemClick.stok <= 0) {
-                    alert("Stok barang ini kosong!");
-                    return prevDaftar;
-                }
-                return [...prevDaftar,{ ...itemClick,jumlah: 1}];
-            }
-        })
+  };
+  useEffect(() => { fetchBarang(); }, []);
 
-        setBukaModal(true);
+  const total = useMemo(() => keranjang.reduce((s, i) => s + i.harga * i.jumlah, 0), [keranjang]);
+  const jumlahItem = keranjang.reduce((s, i) => s + i.jumlah, 0);
+
+  const tambah = (barang) => {
+    const ada = keranjang.find((i) => i.id === barang.id);
+    if ((ada?.jumlah || 0) >= barang.stok) {
+      toast('Stok barang ini tidak mencukupi', 'err');
+      return;
     }
-
-    const handleBelanjaClick = (belanjaClick) => {
-        setDaftarBelanja((prevDaftar) => {
-           return prevDaftar.filter((item) => item.id !== belanjaClick.id);
-        })
-    }
-    useEffect(()=>{
-        const fetchBarang = async() => {
-            try {
-                const resp = await axios.get('http://localhost:8080/api/barang');
-                setDaftarBarang(resp.data.data);   
-            }
-            catch(err) {
-            }
-        };
-
-        fetchBarang();
-    },[]);
-
-    return(
-        <div className="bg-slate-200 min-h-screen flex items-start p-5">
-                <MainLayout></MainLayout>
-                <div className="bg-gray-300 rounded-md ml-70 flex flex-col p-3 shadow-md w-full">
-                    <h1 className="text-gray-900">Keranjang Belanja</h1>
-                    <div className="border-0 shadow-sm rounded">
-                        <div className=" border-0 shadow-md p-2 flex flex-row justify-between">
-                            <div>
-                            <h1>List Barang</h1>
-                            </div>
-                        </div>
-                                                { bukaModal && (
-                                                    <div className="fixed rounded-lg max-w-lg max-h-[60vh] ml-230 mt-70 inset-0 bg-blue-200 z-40 flex justify-end items-end p-4">
-                                                        <div className="flex flex-col">
-                                                        <ul>
-                                                             {daftarBelanja.length > 0 ? (daftarBelanja.map((belanja) => 
-                                                             <li onClick={() => handleBelanjaClick(belanja)} className="rounded-lg bg-gray-200 w-120 h-10 shadow-md p-2 flex justify-between">
-                                                                <h1>{belanja.namabarang}</h1>
-                                                                <h1>Jumlah: {belanja.jumlah}</h1>
-                                                             </li>)): (<li><p>Tambah Barang Terlebih Dahulu</p></li>)
-                                                             }
-                                                        </ul>
-                                                        {
-                                                         daftarBelanja.length > 0 && (
-                                                            <div>
-                                                        <input type="text" className="bg-white rounded-md p-3" placeholder="Alamat yang Dituju" value={alamat} onChange={(e) => setAlamat(e.target.value)}></input> 
-                                                        <button onClick={handleCheckout} className="bg-blue-500 hover:bg-blue-700 text-white px-4 py-2 my-2 rounded">Submit</button>
-                                                            </div>
-                                                         )
-                                                        }
-                                                      
-                                                        </div>
-                                                    </div>
-                                                )}
-                    </div>
-                    <div className='w-full'>
-                        <ul>
-                        {daftarBarang.length > 0 ? (daftarBarang.map((barang) =>
-                        (<li key={barang._id} onClick={() => handleItemClick(barang)} className="h-25 w-5xl bg-blue-50 rounded-lg shadow-mg p-5 m-2 flex flex-row justify-between hover:bg-gray-400">
-                            <div className="flex flex-col">
-                            <h3 className="text-gray-600">{barang.namabarang}</h3>
-                            
-                            <h1>{barang.jenisbarang}</h1>
-                            </div>
-                            <span className="italic">Harga: {barang.harga} Stok: {barang.stok}</span>
-                            <div>
-                                <img  src={`http://localhost:8080/uploads/${barang.gambarbarang}`} 
-                                    alt={barang.namabarang} 
-                                    className="w-12 h-12 object-cover rounded"
-                                />
-                            </div>
-                        </li>)))
-                        : (
-                        <li key="kosong" className="h-20 w-5xl bg-blue-50 rounded-lg shadow-mg p-5 m-2">
-                            <h3 className="text-gray-600">Tidak ada barang yang baru sekarang</h3>
-                        
-                        </li>)
-                        }
-                        </ul>   
-                    </div>
-                </div>
-        </div>
+    setKeranjang((prev) =>
+      ada ? prev.map((i) => (i.id === barang.id ? { ...i, jumlah: i.jumlah + 1 } : i)) : [...prev, { ...barang, jumlah: 1 }]
     );
+  };
+
+  const kurang = (id) =>
+    setKeranjang((prev) => prev.flatMap((i) => (i.id !== id ? [i] : i.jumlah > 1 ? [{ ...i, jumlah: i.jumlah - 1 }] : [])));
+
+  const hapus = (id) => setKeranjang((prev) => prev.filter((i) => i.id !== id));
+
+  const handleCheckout = async () => {
+    if (keranjang.length === 0) return toast('Keranjang belanja masih kosong', 'err');
+    if (!alamat.trim()) return toast('Isi alamat pengiriman terlebih dahulu', 'err');
+
+    setLoading(true);
+    try {
+      const resp = await api.post('/pesanan', {
+        barangpesanan: keranjang.map((i) => ({ barang: i.id, namabarang: i.namabarang, harga: i.harga, jumlah: i.jumlah })),
+        alamat,
+      });
+      toast(resp.data.message);
+      setKeranjang([]);
+      setAlamat('');
+      fetchBarang();
+    } catch (err) {
+      toast(err.response?.data?.message || 'Gagal membuat pesanan', 'err');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <MainLayout title="Belanja" subtitle="Pilih barang, lalu checkout.">
+      <div className="grid items-start gap-6 xl:grid-cols-[1fr_22rem]">
+        <div data-animate>
+          {daftarBarang.length === 0 ? (
+            <Empty title="Belum ada barang tersedia" />
+          ) : (
+            <motion.ul variants={listVariants} initial="hidden" animate="show" className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+              {daftarBarang.map((b) => (
+                <motion.li key={b.id} variants={itemVariants} whileHover={{ y: -4 }}>
+                  <Card className="flex h-full flex-col overflow-hidden transition hover:shadow-md">
+                    <Thumb src={imgUrl(b.gambarbarang)} alt={b.namabarang} className="h-40 w-full !rounded-none" />
+                    <div className="flex flex-1 flex-col p-4">
+                      <p className="truncate font-semibold">{b.namabarang}</p>
+                      <p className="text-xs text-slate-500">{b.jenisbarang || '—'}</p>
+                      <div className="mt-3 flex items-end justify-between">
+                        <div>
+                          <p className="font-bold text-indigo-600">{rupiah(b.harga)}</p>
+                          <p className={`text-xs ${b.stok > 0 ? 'text-slate-500' : 'font-semibold text-rose-600'}`}>
+                            {b.stok > 0 ? `Stok ${b.stok}` : 'Stok habis'}
+                          </p>
+                        </div>
+                        <motion.button whileTap={{ scale: 0.92 }} disabled={b.stok <= 0} onClick={() => tambah(b)}
+                          className={`${btnPrimary} !px-3 !py-2`}>+ Tambah</motion.button>
+                      </div>
+                    </div>
+                  </Card>
+                </motion.li>
+              ))}
+            </motion.ul>
+          )}
+        </div>
+
+        <Card data-animate className="p-5 xl:sticky xl:top-8">
+          <div className="flex items-center justify-between">
+            <h2 className="font-bold">Keranjang</h2>
+            {jumlahItem > 0 && (
+              <motion.span key={jumlahItem} initial={{ scale: 1.4 }} animate={{ scale: 1 }}
+                className="rounded-full bg-indigo-600 px-2.5 py-0.5 text-xs font-bold text-white">{jumlahItem}</motion.span>
+            )}
+          </div>
+
+          <ul className="mt-4 space-y-3">
+            <AnimatePresence initial={false}>
+              {keranjang.map((i) => (
+                <motion.li key={i.id} layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                  <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{i.namabarang}</p>
+                      <p className="text-xs text-slate-500">{rupiah(i.harga * i.jumlah)}</p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button onClick={() => kurang(i.id)} aria-label="Kurangi" className="grid h-7 w-7 place-items-center rounded-lg bg-white font-bold shadow-sm hover:bg-slate-100">−</button>
+                      <span className="w-6 text-center text-sm font-semibold">{i.jumlah}</span>
+                      <button onClick={() => tambah(i)} aria-label="Tambah" className="grid h-7 w-7 place-items-center rounded-lg bg-white font-bold shadow-sm hover:bg-slate-100">+</button>
+                      <button onClick={() => hapus(i.id)} aria-label="Hapus" className="ml-1 grid h-7 w-7 place-items-center rounded-lg text-rose-500 hover:bg-rose-50">✕</button>
+                    </div>
+                  </div>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ul>
+          {keranjang.length === 0 && <p className="py-6 text-center text-sm text-slate-400">Belum ada barang di keranjang.</p>}
+
+          <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-slate-500">Total</span>
+              <span className="text-lg font-extrabold">{rupiah(total)}</span>
+            </div>
+            <input className={inputCls} placeholder="Alamat pengiriman" value={alamat} onChange={(e) => setAlamat(e.target.value)} />
+            <button onClick={handleCheckout} disabled={loading || keranjang.length === 0} className={`${btnPrimary} w-full`}>
+              {loading ? 'Memproses…' : 'Checkout'}
+            </button>
+          </div>
+        </Card>
+      </div>
+    </MainLayout>
+  );
 }
 
-export default KeranjangBelanja; 
+export default KeranjangBelanja;

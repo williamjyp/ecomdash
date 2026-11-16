@@ -1,136 +1,158 @@
-import { useState, useEffect } from 'react'
-import './Pages.css';
+import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import MainLayout from '../layouts/MainLayout';
-import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import { api, imgUrl, rupiah } from '../lib/api';
+import { Card, Empty, Modal, Thumb, toast, inputCls, btnPrimary, btnGhost, listVariants, itemVariants } from '../components/ui';
 
-function ListBarang(){
-    const [daftarBarang, setDaftarBarang] = useState([]);
-    const [bukaModal, setBukaModal] = useState(false);
+const EMPTY_FORM = { namabarang: '', jenisbarang: '', stok: '', harga: '' };
 
-    const [namaBarang, setNamaBarang] = useState('');
-    const [stokBarang, setStokBarang] = useState('');
-    const [jenisBarang, setJenisBarang] = useState('');
-    const [harga, setHarga] = useState('');
-    const [gambar, setGambar] = useState(null);
-    const nav = useNavigate();
-    const handleSubmit = async (e) =>{
-        e.preventDefault()
+function ListBarang() {
+  const [daftarBarang, setDaftarBarang] = useState([]);
+  const [bukaModal, setBukaModal] = useState(false);
+  const [bukaModalEdit, setBukaModalEdit] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [gambar, setGambar] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [selectedItem, setSelectedItem] = useState({});
 
-        const formData = new FormData();
-        formData.append('namabarang', namaBarang);
-        formData.append('harga', harga);
-        formData.append('jenisbarang', jenisBarang)
-        formData.append('stok', stokBarang);
-        formData.append('gambar', gambar);
-
-        try{
-            const token = localStorage.getItem('token');
-            const resp = await axios.post('http://localhost:8080/api/barang', formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                    'Authorization': `Bearer ${token}`
-                }
-            });
-            alert(resp.data.message);
-            nav('/listbarang');
-        } catch (err){
-            
-        }
+  const fetchBarang = async () => {
+    try {
+      const resp = await api.get('/barang');
+      setDaftarBarang(resp.data.data || []);
+    } catch {
+      toast('Gagal memuat barang', 'err');
     }
+  };
+  useEffect(() => { fetchBarang(); }, []);
 
-    useEffect(()=>{
-        const fetchBarang = async() => {
-            try {
-                const resp = await axios.get('http://localhost:8080/api/barang');
-                setDaftarBarang(resp.data.data);   
-            }
-            catch(err) {
-            }
-        };
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-        fetchBarang();
-    },[]);
-    return (<div className="bg-slate-200 min-h-screen flex items-start p-5">
-        <MainLayout></MainLayout>
-        <div className="bg-gray-300 rounded-md ml-70 flex flex-col p-3 shadow-md w-full">
-            <h1 className="text-gray-900">Home</h1>
-            <div className="border-0 shadow-sm rounded">
-                <div className=" border-0 shadow-md p-2 flex flex-row justify-between">
-                    <div>
-                    <h1>List Barang</h1>
-                    </div>
-                    <div>
-                        <button className="text-white bg-blue-500 border border-transparent shadow-xs font-medium leading-5 rounded-md px-3 py-1 hover:bg-blue-700" onClick={() => setBukaModal(true)}>Tambah Barang</button>
-                        { bukaModal && (
-                            <div className="fixed inset-0 z-10 max-w-lg max-h-[60vh] bg-neutral-200 overflow-y-auto mx-auto px-4 py-2 rounded-lg shadow-md">   
-                                <form onSubmit={handleSubmit} className="flex flex-col">
-                                    <div className="flex flex-row justify-between">
-                                        <h3 className="text-xl font-bold text-gray-800">Buat Barang Terbaru</h3>
-                                        <button 
-                                                onClick={() => setBukaModal(false)}
-                                            className="bg-red-500 text-white px-3 py-1 rounded"
-                                        >x</button>
-                                    </div>
-                                    <label>
-                                        Nama Barang:
-                                    </label>
-                                    <input type="text"  className="bg-white rounded-md p-2" placeholder="Nama Barang" value={namaBarang} onChange={(e) => setNamaBarang(e.target.value)}></input>
-                                     <label>
-                                        Jenis Barang:
-                                    </label>
-                                    <input type="text" className="bg-white rounded-md p-2" placeholder="Jenis Barang" value={jenisBarang} onChange={(e) => setJenisBarang(e.target.value)}></input>
-                                    <label>
-                                        Stok Awal:  
-                                    </label>
-                                    <input type="number" className="bg-white rounded-md p-2" placeholder="Stok Awal" value={stokBarang} onChange={(e) => setStokBarang(e.target.value)}></input>
-                                    <label> 
-                                        Harga
-                                    </label>
-                                    <input type="number" className="bg-white rounded-md p-2" placeholder="Harga" value={harga} onChange={(e) => setHarga(e.target.value)}></input>
-                                    <label> 
-                                        Gambar
-                                    </label>
-                                    <input type="file" className="bg-white rounded-md p-2" onChange={(e) => setGambar(e.target.files[0])}></input>
-                                    <button type="submit" className="bg-blue-500 hover:bg-blue-700 text-white px-4 py-2 my-2 rounded">
-                                        Simpan Barang
-                                    </button>
-                                </form>
-                            </div>
-                        )}
-                    </div>
-                </div>
-                <div className='w-full'>
-                  <ul>
-                    {daftarBarang.length > 0 ? (daftarBarang.map((barang) =>
-                     (<li key={barang._id} className="h-25 w-5xl bg-blue-50 rounded-lg shadow-mg p-5 m-2 flex flex-row justify-between">
-                        <div className="flex flex-col">
-                        <h3 className="text-gray-600">{barang.namabarang}</h3>
-                        
-                        <h1>{barang.jenisbarang}</h1>
-                        </div>
-                        <span className="italic">Stok: {barang.stok}</span>
-                        <div>
-                            <img  src={`http://localhost:8080/uploads/${barang.gambarbarang}`} 
-                                  alt={barang.namabarang} 
-                                  className="w-12 h-12 object-cover rounded"
-                             />
-                        </div>
-                      </li>)))
-                    : (
-                      <li key="kosong" className="h-20 w-5xl bg-blue-50 rounded-lg shadow-mg p-5 m-2">
-                        <h3 className="text-gray-600">Silahkan tambah barang terbaru</h3>
-                    
-                      </li>)
-                    }
-                  </ul>   
-                </div>
-            </div>
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const formData = new FormData();
+    Object.entries(form).forEach(([k, v]) => formData.append(k, v));
+    if (gambar) formData.append('gambar', gambar);
 
-        </div>
-    </div>)
+    setSaving(true);
+    try {
+      const resp = await api.post('/barang', formData);
+      toast(resp.data.message);
+      setBukaModal(false);
+      setForm(EMPTY_FORM);
+      setGambar(null);
+      fetchBarang();
+    } catch (err) {
+      toast(err.response?.data?.message || 'Gagal menyimpan barang', 'err');
+    } finally {
+      setSaving(false);
+    }
+  };
 
+  const handleKlik = async (selectedRec) => {
+    setSelectedItem(selectedRec);
+    setBukaModalEdit(true);
+  }
+
+  const handleEdit = async (e) => {
+    e.preventDefault();
+    const formData = new FormData();
+    Object.entries(form).forEach(([k, v]) => formData.append(k, v));
+    if (gambar) formData.append('gambar', gambar);
+    const id = selectedItem?.id || selectedItem?._id;
+    setSaving(true);
+    try {
+      const resp = await api.put(`/barang/${id}/updagte`, { formData });
+      toast(resp.data.message);
+      setBukaModalEdit(false);
+      setForm(EMPTY_FORM);
+      setGambar(null);
+      fetchBarang();
+    } catch (err) {
+      toast(err.response?.data?.message || 'Gagal edit barang', 'err');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <MainLayout
+      title="Barang"
+      subtitle={`${daftarBarang.length} barang terdaftar`}
+      actions={<button className={btnPrimary} onClick={() => setBukaModal(true)}>+ Tambah Barang</button>}
+    >
+      <div data-animate>
+        {daftarBarang.length === 0 ? (
+          <Empty title="Belum ada barang" hint="Klik “Tambah Barang” untuk mulai." />
+        ) : (
+          <motion.ul variants={listVariants} initial="hidden" animate="show" className="space-y-3">
+            {daftarBarang.map((b) => (
+              <motion.li key={b.id || b._id} variants={itemVariants} whileHover={{ y: -2 }} onClick={() => handleKlik(b)}>
+                <Card className="flex items-center gap-4 p-4 transition hover:shadow-md">
+                  <Thumb src={imgUrl(b.gambarbarang)} alt={b.namabarang} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{b.namabarang}</p>
+                    <p className="text-sm text-slate-500">{b.jenisbarang || '—'}</p>
+                  </div>
+                  <p className="hidden font-semibold text-slate-700 sm:block">{rupiah(b.harga)}</p>
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${b.stok > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                    Stok {b.stok}
+                  </span>
+                </Card>
+              </motion.li>
+            ))}
+          </motion.ul>
+        )}
+      </div>
+
+      <Modal open={bukaModalEdit} onClose={() => setBukaModalEdit(false)} title="Edit Barang">
+        <form onSubmit={handleEdit} className="space-y-3">
+          <Field label="Nama Barang"><input className={inputCls} value={selectedItem?.namabarang} onChange={set('namabarang')} required /></Field>
+          <Field label="Jenis Barang"><input className={inputCls} value={selectedItem?.jenisbarang} onChange={set('jenisbarang')} required /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Stok Awal"><input type="number" min="0" className={inputCls} value={selectedItem?.stok} onChange={set('stok')} required /></Field>
+            <Field label="Harga (Rp)"><input type="number" min="0" className={inputCls} value={selectedItem?.harga} onChange={set('harga')} required /></Field>
+          </div>
+          <Field label="Gambar">
+            <input type="file" accept="image/*" onChange={(e) => setGambar(e.target.files[0])}
+              className="block w-full text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100" />
+          </Field>
+          <Field>
+              <Thumb src={imgUrl(selectedItem?.gambarbarang)} alt={selectedItem?.namabarang} />
+          </Field>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" className={btnGhost} onClick={() => setBukaModal(false)}>Batal</button>
+            <button type="submit" className={btnPrimary} disabled={saving}>{saving ? 'Menyimpan…' : 'Edit Barang'}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={bukaModal} onClose={() => setBukaModal(false)} title="Tambah Barang">
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <Field label="Nama Barang"><input className={inputCls} value={form.namabarang} onChange={set('namabarang')} required /></Field>
+          <Field label="Jenis Barang"><input className={inputCls} value={form.jenisbarang} onChange={set('jenisbarang')} required /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Stok Awal"><input type="number" min="0" className={inputCls} value={form.stok} onChange={set('stok')} required /></Field>
+            <Field label="Harga (Rp)"><input type="number" min="0" className={inputCls} value={form.harga} onChange={set('harga')} required /></Field>
+          </div>
+          <Field label="Gambar">
+            <input type="file" accept="image/*" onChange={(e) => setGambar(e.target.files[0])}
+              className="block w-full text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100" />
+          </Field>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" className={btnGhost} onClick={() => setBukaModal(false)}>Batal</button>
+            <button type="submit" className={btnPrimary} disabled={saving}>{saving ? 'Menyimpan…' : 'Simpan Barang'}</button>
+          </div>
+        </form>
+      </Modal>
+    </MainLayout>
+  );
 }
 
-export default ListBarang;
+const Field = ({ label, children }) => (
+  <label className="block">
+    <span className="mb-1.5 block text-sm font-medium text-slate-700">{label}</span>
+    {children}
+  </label>
+);
 
+export default ListBarang;

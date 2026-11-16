@@ -1,99 +1,49 @@
-import { useState, useEffect } from 'react'
-import './Pages.css';
+import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import MainLayout from '../layouts/MainLayout';
-import axios from 'axios';
+import { api, rupiah, tanggal } from '../lib/api';
+import { Card, Empty, StatusBadge, toast, listVariants, itemVariants } from '../components/ui';
 
-function RiwayatPesanan(){
-    const [daftarPesanan, setDaftarPesanan] = useState([]);
-    const [dataUser, setDataUser] = useState(null);
+function RiwayatPesanan() {
+  const [daftarPesanan, setDaftarPesanan] = useState([]);
 
-    useEffect(()=>{
-        const fetchPesanan = async() => {
-            const storedUser = localStorage.getItem('user');
-            if (storedUser){
-                setDataUser(JSON.parse(storedUser));
-            }
-            try {
-                const resp = await axios.get(`http://localhost:8080/api/pesanan/`, {
-            user: dataUser
-        });
-                setDaftarPesanan(resp.data.data);   
-            }
-            catch(err) {
-            }
-        };
+  useEffect(() => {
+    api.get('/pesanan/user')
+      .then((r) => setDaftarPesanan(r.data.data || []))
+      .catch(() => toast('Gagal memuat riwayat', 'err'));
+  }, []);
 
-        fetchPesanan();
-    },[]);
-
-    return(
-        <div className="bg-slate-200 min-h-screen flex items-start p-5">
-                <MainLayout></MainLayout>
-                <div className="bg-gray-300 rounded-md ml-70 flex flex-col p-3 shadow-md w-full">
-                    <h1 className="text-gray-900">Home</h1>
-                    <div className="border-0 shadow-sm rounded">
-                        <div className=" border-0 shadow-md p-2 flex flex-row justify-between">
-                            <div>
-                            <h1>List Pesanan</h1>
-                            </div>
-                        </div>
-                        <div className='w-full'>
-                          <ul>
-                            {daftarPesanan.length > 0 ? (daftarPesanan.map((pesanan) =>
-                             (<li key={pesanan._id} className="max-h-auto w-5xl bg-blue-50 rounded-lg shadow-mg p-5 m-2 flex flex-row justify-between">
-                                <div className="flex flex-col">
-                                <h3 className="text-gray-600">{pesanan.pengguna.username}</h3>
-                                <span>{pesanan.pengguna.email}</span>
-                                
-                                <select 
-                                    value={pesanan.status} 
-                                    className="p-1 border rounded bg-white text-black font-semibold text-sm cursor-pointer shadow-sm" disabled
-                                >
-                                    <option value="Pending">Pending</option>
-                                    <option value="Diproses">Diproses</option>
-                                    <option value="Dikirim">Dikirim</option>
-                                    <option value="Sampai">Selesai</option>
-                                    <option value="Dibatalkan">Dibatalkan</option>
-                                </select>
-                                </div>
-                                <div className="flex flex-col">
-                                <span>Dipesan tanggal {pesanan.createdAt}</span>
-                                <div className="w-200 mx-auto bg-gray-400 rounded-xl ml-2">
-                                    <ul>
-                                        {pesanan.barangpesanan.map((item, index) => (
-                                            <li key="kosongan" className="flex flex-row justify-between p-2 rounded-xl shadow-lg">
-                                               <div className="flex flex-col">
-                                                <h3 className="text-gray-600">{item.namabarang}</h3>
-                                                <span>Stok: {item.jumlah} * { item.harga } = { item.jumlah * item.harga}</span>
-                                               </div>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                                </div>
-                              </li>)))
-                            : (
-                              <li key="kosong" className="h-20 w-5xl bg-blue-50 rounded-lg shadow-mg p-5 m-2">
-                                <h3 className="text-gray-600">Belum ada pesanan yang masuk</h3>
-                                    <div className="w-40 mx-auto">
-                                        <ul>
-                                            <li key="kosongan">
-                                                <p>Barang belum ada</p>
-                                            </li>
-                                        </ul>
-                                    </div>
-                              </li>)
-                            }
-                          </ul>   
-                        </div>
-                    </div>
-        
-                </div>
-            </div>
-    )
+  return (
+    <MainLayout title="Riwayat Pesanan" subtitle="Status pesanan yang sudah kamu buat.">
+      <div data-animate>
+        {daftarPesanan.length === 0 ? (
+          <Empty title="Belum ada pesanan" hint="Pesanan yang kamu buat akan muncul di sini." />
+        ) : (
+          <motion.ul variants={listVariants} initial="hidden" animate="show" className="space-y-4">
+            {daftarPesanan.map((p) => (
+              <motion.li key={p._id} variants={itemVariants}>
+                <Card className="p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm text-slate-500">{tanggal(p.createdAt)}{p.alamat && ` · ${p.alamat}`}</p>
+                    <StatusBadge status={p.status} />
+                  </div>
+                  <ul className="mt-3 divide-y divide-slate-100 rounded-xl bg-slate-50 px-4">
+                    {p.barangpesanan.map((item, i) => (
+                      <li key={item._id || i} className="flex items-center justify-between py-2.5 text-sm">
+                        <span className="font-medium text-slate-700">{item.namabarang}</span>
+                        <span className="text-slate-500">{item.jumlah} × {rupiah(item.harga)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-3 text-right text-sm text-slate-500">Total <b className="ml-1 text-base text-slate-900">{rupiah(p.hargatotal)}</b></p>
+                </Card>
+              </motion.li>
+            ))}
+          </motion.ul>
+        )}
+      </div>
+    </MainLayout>
+  );
 }
 
-
-
 export default RiwayatPesanan;
-
