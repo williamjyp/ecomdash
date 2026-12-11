@@ -107,8 +107,8 @@ function ListBarang() {
                     <p className="text-sm text-slate-500">{b.jenisbarang || '—'}</p>
                   </div>
                   <p className="hidden font-semibold text-slate-700 sm:block">{rupiah(b.harga)}</p>
-                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${b.stok > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-                    Stok {b.stok}
+                  <span className={`rounded-full px-3 py-1 text-slate-500 text-xl font-semibold flex items-start`}>
+                    Stok ✕ {b.stok}
                   </span>
                 </Card>
               </motion.li>

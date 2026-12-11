@@ -2,14 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import MainLayout from '../layouts/MainLayout';
 import { api, imgUrl, rupiah } from '../lib/api';
-import { Card, Empty, Thumb, toast, inputCls, btnPrimary, listVariants, itemVariants } from '../components/ui';
+import { Card, Empty, Modal, Thumb, toast, inputCls, btnPrimary, listVariants, itemVariants } from '../components/ui';
 
 function KeranjangBelanja() {
   const [daftarBarang, setDaftarBarang] = useState([]);
   const [keranjang, setKeranjang] = useState([]);
   const [alamat, setAlamat] = useState('');
   const [loading, setLoading] = useState(false);
-
+  const [bukaKeranjangBelanja, setBukaKeranjangBelanja] = useState(false)
   const fetchBarang = async () => {
     try {
       const resp = await api.get('/barang');
@@ -18,7 +18,7 @@ function KeranjangBelanja() {
       toast('Gagal memuat barang', 'err');
     }
   };
-  useEffect(() => { fetchBarang(); }, []);
+  useEffect(() => { fetchBarang(); setBukaKeranjangBelanja(false) }, []);
 
   const total = useMemo(() => keranjang.reduce((s, i) => s + i.harga * i.jumlah, 0), [keranjang]);
   const jumlahItem = keranjang.reduce((s, i) => s + i.jumlah, 0);
@@ -62,7 +62,7 @@ function KeranjangBelanja() {
 
   return (
     <MainLayout title="Belanja" subtitle="Pilih barang, lalu checkout.">
-      <div className="grid items-start gap-6 xl:grid-cols-[1fr_22rem]">
+      <div className="grid items-start gap-6 xl:grid-cols-1">
         <div data-animate>
           {daftarBarang.length === 0 ? (
             <Empty title="Belum ada barang tersedia" />
@@ -82,7 +82,7 @@ function KeranjangBelanja() {
                             {b.stok > 0 ? `Stok ${b.stok}` : 'Stok habis'}
                           </p>
                         </div>
-                        <motion.button whileTap={{ scale: 0.92 }} disabled={b.stok <= 0} onClick={() => tambah(b)}
+                        <motion.button whileTap={{ scale: 0.92 }} disabled={b.stok <= 0} onClick={() => {tambah(b); setBukaKeranjangBelanja(true)} }
                           className={`${btnPrimary} !px-3 !py-2`}>+ Tambah</motion.button>
                       </div>
                     </div>
@@ -92,7 +92,8 @@ function KeranjangBelanja() {
             </motion.ul>
           )}
         </div>
-
+      
+      <Modal open={bukaKeranjangBelanja} onClose={() => setBukaKeranjangBelanja(false)}>
         <Card data-animate className="p-5 xl:sticky xl:top-8">
           <div className="flex items-center justify-between">
             <h2 className="font-bold">Keranjang</h2>
@@ -136,6 +137,7 @@ function KeranjangBelanja() {
             </button>
           </div>
         </Card>
+      </Modal>
       </div>
     </MainLayout>
   );

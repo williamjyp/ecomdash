@@ -27,19 +27,20 @@ function Login() {
     setBukaModal(true);
   };
 
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from('.hero-line', { y: 40, opacity: 0, duration: 0.9, stagger: 0.12, ease: 'power4.out' });
-      gsap.utils.toArray('.orb').forEach((el, i) => {
-        gsap.to(el, {
-          x: gsap.utils.random(-50, 50), y: gsap.utils.random(-60, 60),
-          duration: gsap.utils.random(4, 7), delay: i * 0.4,
-          repeat: -1, yoyo: true, ease: 'sine.inOut',
-        });
-      });
-    }, panelRef);
-    return () => ctx.revert();
-  }, []);
+  
+  // useEffect(() => {
+  //   const ctx = gsap.context(() => {
+  //     gsap.from('.hero-line', { y: 40, opacity: 0, duration: 0.9, stagger: 0.12, ease: 'power4.out' });
+  //     gsap.utils.toArray('.orb').forEach((el, i) => {
+  //       gsap.to(el, {
+  //         x: gsap.utils.random(-50, 50), y: gsap.utils.random(-60, 60),
+  //         duration: gsap.utils.random(4, 7), delay: i * 0.4,
+  //         repeat: -1, yoyo: true, ease: 'sine.inOut',
+  //       });
+  //     });
+  //   }, panelRef);
+  //   return () => ctx.revert();
+  // }, []);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 

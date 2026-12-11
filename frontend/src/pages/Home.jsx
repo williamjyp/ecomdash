@@ -16,10 +16,10 @@ function Home() {
   const stats = useMemo(() => {
     const aktif = pesanan.filter((p) => p.status !== 'Dibatalkan');
     return [
-      { label: 'Total Barang', value: barang.length, icon: '📦', tone: 'bg-indigo-50 text-indigo-600' },
-      { label: 'Total Pesanan', value: pesanan.length, icon: '🧾', tone: 'bg-sky-50 text-sky-600' },
-      { label: 'Menunggu', value: pesanan.filter((p) => p.status === 'Pending').length, icon: '⏳', tone: 'bg-amber-50 text-amber-600' },
-      { label: 'Pendapatan', value: aktif.reduce((s, p) => s + (p.hargatotal || 0), 0), icon: '💰', tone: 'bg-emerald-50 text-emerald-600', money: true },
+      { label: 'Total Barang' },
+      { label: 'Total Pesanan' },
+      { label: 'Menunggu', value: pesanan.filter((p) => p.status === 'Pending').length},
+      { label: 'Pendapatan', value: aktif.reduce((s, p) => s + (p.hargatotal || 0), 0),money: true },
     ];
   }, [barang, pesanan]);
 
@@ -44,8 +44,8 @@ function Home() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
           <Card key={s.label} data-animate className="p-5 transition hover:-translate-y-0.5 hover:shadow-md">
-            <div className={`mb-4 grid h-10 w-10 place-items-center rounded-xl text-lg ${s.tone}`}>{s.icon}</div>
-            <p className="text-sm text-slate-500">{s.label}</p>
+            
+            <p className="text-xl text-slate-500">{s.label}</p>
             <p className="mt-1 text-2xl font-extrabold tracking-tight">
               <CountUp value={s.value} format={s.money ? rupiah : undefined} />
             </p>
