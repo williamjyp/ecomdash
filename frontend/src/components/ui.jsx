@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
+import { useGSAP } from '@gsap/react';
 import { motion, AnimatePresence } from 'motion/react';
+
+
+gsap.registerPlugin(useGSAP);
 
 export const inputCls =
   'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100';
@@ -41,20 +45,20 @@ export const Thumb = ({ src, alt, className = 'h-14 w-14' }) =>
     <div className={`${className} grid place-items-center rounded-xl bg-slate-100 text-slate-400`}>🖼️</div>
   );
 
-// Angka yang menghitung naik dengan GSAP.
 export function CountUp({ value, format = (v) => Math.round(v).toLocaleString('id-ID') }) {
   const ref = useRef(null);
-  useEffect(() => {
-    const obj = { v: 0 };
+
+  useGSAP(()=>{
+    const obj = {v: 0};
     const tween = gsap.to(obj, {
       v: Number(value) || 0,
       duration: 1.2,
       ease: 'power2.out',
-      onUpdate: () => { if (ref.current) ref.current.textContent = format(obj.v); },
+      onUpdate: () => {if (ref.current) ref.current.textContent = format(obj.v); }
     });
     return () => tween.kill();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+
+  }, [value])
   return <span ref={ref}>{format(0)}</span>;
 }
 
@@ -89,7 +93,7 @@ export function Modal({ open, onClose, title, children }) {
   );
 }
 
-// Toast sederhana pengganti alert().
+
 const listeners = new Set();
 export const toast = (message, type = 'ok') =>
   listeners.forEach((l) => l({ id: Date.now() + Math.random(), message, type }));

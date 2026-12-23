@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer} from 'recharts';
 import MainLayout from '../layouts/MainLayout';
 import { api, rupiah, tanggal } from '../lib/api';
 import { Card, CountUp, StatusBadge, Empty } from '../components/ui';
@@ -23,7 +23,6 @@ function Home() {
     ];
   }, [barang, pesanan]);
 
-  // Pendapatan 7 hari terakhir
   const chart = useMemo(() => {
     const days = Array.from({ length: 7 }, (_, i) => {
       const d = new Date();
@@ -39,6 +38,17 @@ function Home() {
     return days;
   }, [pesanan]);
 
+  // const piechart = useMemo(() => {
+  //   const map = {};
+  //   pesanan.foreach((p) =>
+  //   {
+  //     const nama = (p.jenisbarang || "Lainnya");
+  //     map[nama] = map[nama] || {nama: nama, value:0};
+  //     map[nama].value += 1;
+  //   });
+  //   return Object.values(map);
+  // }, [pesanan])
+
   return (
     <MainLayout title="Dashboard" subtitle="Ringkasan toko kamu hari ini.">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -53,7 +63,7 @@ function Home() {
         ))}
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      <div className="mt-6 grid gap-6 lg:grid-cols-4">
         <Card data-animate className="p-5 lg:col-span-2">
           <h2 className="font-bold">Pendapatan 7 hari terakhir</h2>
           <div className="mt-4 h-64">
@@ -75,7 +85,6 @@ function Home() {
             </ResponsiveContainer>
           </div>
         </Card>
-
         <Card data-animate className="p-5">
           <h2 className="font-bold">Pesanan terbaru</h2>
           <ul className="mt-4 space-y-3">
@@ -85,7 +94,7 @@ function Home() {
                   <p className="truncate text-sm font-semibold">{p.pengguna?.username}</p>
                   <p className="text-xs text-slate-500">{tanggal(p.createdAt)} · {rupiah(p.hargatotal)}</p>
                 </div>
-                <StatusBadge status={p.status} />
+                <p className="font-bold">{p.status}</p>
               </li>
             ))}
           </ul>

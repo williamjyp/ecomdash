@@ -40,7 +40,6 @@ function ListPesanan() {
                       <p className="mt-1 text-xs text-slate-400">{tanggal(p.createdAt)}{p.alamat && ` · ${p.alamat}`}</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <StatusBadge status={p.status} />
                       <select value={p.status} onChange={(e) => handleStatusChange(p._id, e.target.value)}
                         className={`${inputCls} !w-auto cursor-pointer !py-1.5 font-medium`}>
                         {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}

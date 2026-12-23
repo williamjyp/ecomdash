@@ -125,7 +125,7 @@ function ListBarang() {
             <Field label="Stok Awal"><input type="number" min="0" className={inputCls} value={form.stok} onChange={set('stok')} required /></Field>
             <Field label="Harga (Rp)"><input type="number" min="0" className={inputCls} value={form.harga} onChange={set('harga')} required /></Field>
           </div>
-          <Field label="Gambar">
+          <Field label="Gambar" class="flex align-between">
             <input type="file" accept="image/*" onChange={(e) => setGambar(e.target.files[0])}
               className="block w-full text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100" />
           </Field>

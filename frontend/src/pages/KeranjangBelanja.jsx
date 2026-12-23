@@ -93,14 +93,17 @@ function KeranjangBelanja() {
           )}
         </div>
       
-      <Modal open={bukaKeranjangBelanja} onClose={() => setBukaKeranjangBelanja(false)}>
-        <Card data-animate className="p-5 xl:sticky xl:top-8">
+      {bukaKeranjangBelanja && (
+      
+        <Card data-animate className="fixed bottom-5 right-5 z-50 max-w-sm rouded-lg w-[calc(100vh-2.5rem)] p-4">
           <div className="flex items-center justify-between">
             <h2 className="font-bold">Keranjang</h2>
-            {jumlahItem > 0 && (
+            {/* {jumlahItem > 0 && (
               <motion.span key={jumlahItem} initial={{ scale: 1.4 }} animate={{ scale: 1 }}
                 className="rounded-full bg-indigo-600 px-2.5 py-0.5 text-xs font-bold text-white">{jumlahItem}</motion.span>
-            )}
+            )} */}
+            <button onClick={() => setBukaKeranjangBelanja(false)} aria-label="Tutup"
+                className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100">✕</button>
           </div>
 
           <ul className="mt-4 space-y-3">
@@ -136,9 +139,18 @@ function KeranjangBelanja() {
               {loading ? 'Memproses…' : 'Checkout'}
             </button>
           </div>
-        </Card>
-      </Modal>
+        </Card>)}
       </div>
+
+      {!bukaKeranjangBelanja && (
+        <div class="fixed bottom-5 right-5 z-50">
+          <button className="grid h-10 w-10 place-items-center rounded-full bg-indigo-500/20 font-bold text-xl uppercase text-indigo-300 hover:bg-indigo-500 hover:shadow hover:shadow-indigo-400/20 transition duration-500" onClick={() => setBukaKeranjangBelanja(true)}>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 4h2l2.4 11h10.2L20 7H6M9 20h.01M17 20h.01" />
+                </svg>
+          </button>
+        </div>
+      )}
     </MainLayout>
   );
 }

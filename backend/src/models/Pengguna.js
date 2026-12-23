@@ -18,6 +18,14 @@ const PenggunaSchema = new mongoose.Schema({
     level: {
         type: Number,
         default: 0
+    },
+    alamat: { 
+        type: String,
+        default: ""
+    },
+    no_telp: {
+        type: Number, 
+        default: 0
     }
 },{
     timestamps: true // Otomatis mencatat createdAt dan updatedAt

@@ -1,23 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
+import { useGSAP } from '@gsap/react';
 import { motion, AnimatePresence } from 'motion/react';
 import Navbar from '../components/Navbar';
 import { Toaster } from '../components/ui';
+
+
+
+gsap.registerPlugin(useGSAP);
 
 // Elemen dengan atribut data-animate akan masuk berurutan (GSAP) setiap halaman dibuka.
 function MainLayout({ title, subtitle, actions, children }) {
   const rootRef = useRef(null);
   const [menu, setMenu] = useState(false);
 
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from('[data-animate]', {
-        y: 24, opacity: 0, duration: 0.6, stagger: 0.09, ease: 'power3.out', clearProps: 'all',
+
+  useGSAP(() => {
+    const ctx = gsap.context(()=>{
+    gsap.from('[data-animate]', {
+      y: 24, opacity: 0, duration: 0.6, ease: 'power3.out'
       });
     }, rootRef);
     return () => ctx.revert();
   }, [title]);
 
+  
   return (
     <div ref={rootRef} className="min-h-screen bg-slate-50">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">

@@ -37,7 +37,7 @@ const loginPengguna = async (req, res) => {
 
 const registerPengguna = async (req, res) => {
     try {
-        const { username, email, password } = req.body;
+        const { username, email, password, alamat, no_telp } = req.body;
         const gen = await bcrypt.genSalt(10);
         
         const hash = await bcrypt.hash(password, gen);
@@ -45,7 +45,9 @@ const registerPengguna = async (req, res) => {
             username,
             email,
             password: hash,
-            level: 0
+            level: 0,
+            alamat,
+            no_telp
         });
         await newUser.save();
         res.status(201).json({ message: 'Akun berhasil dibuat, silakan login' });
